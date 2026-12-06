@@ -11,6 +11,7 @@ Output
   --out       .npz with X (N, n_m, 3) float32, patients (N,), hairpins (n_m,), sample_used (N,)
 
 One tumour sample per patient: primary tumour (01) first, then 03, 02, 06, 05, 07; ties -> first file.
+With --normal, one Solid Tissue Normal sample (11) per patient instead (for survival_analysis.py --normal-mirna).
 """
 import argparse
 import os
@@ -32,8 +33,10 @@ def main():
     ap.add_argument("--gff3", required=True)
     ap.add_argument("--patients", required=True)
     ap.add_argument("--out", default="data/mirna_features.npz")
+    ap.add_argument("--normal", action="store_true", help="use Solid Tissue Normal samples (code 11) instead of tumour")
     a = ap.parse_args()
 
+    codes = ["11"] if a.normal else PRIORITY
     arm_map = load_arm_map(a.gff3)
     hairpins = sorted(arm_map)
     print(f"two-arm pre-miRNAs in annotation: {len(hairpins)}")
@@ -44,8 +47,8 @@ def main():
     sh = pd.read_csv(a.sheet, sep="\t", dtype=str)
     sh = sh.assign(sample=sh["Sample ID"].str.split(",").str[0].str.strip())
     sh = sh.assign(patient=sh["sample"].str[:12], code=sh["sample"].str[13:15])
-    sh = sh[sh["patient"].isin(wanted) & sh["code"].isin(PRIORITY)]
-    sh = sh.assign(rank=sh["code"].map({c: i for i, c in enumerate(PRIORITY)})).sort_values(["patient", "rank"])
+    sh = sh[sh["patient"].isin(wanted) & sh["code"].isin(codes)]
+    sh = sh.assign(rank=sh["code"].map({c: i for i, c in enumerate(codes)})).sort_values(["patient", "rank"])
     chosen = sh.groupby("patient").head(1)
 
     X, P, S, missing = [], [], [], []
@@ -57,7 +60,7 @@ def main():
         X.append(arm_features(path, arm_map, hairpins)); P.append(r["patient"]); S.append(r["sample"])
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     np.savez_compressed(a.out, X=np.stack(X), patients=np.array(P), hairpins=np.array(hairpins), sample_used=np.array(S))
-    print(f"patients with features: {len(P)} / {len(wanted)}; missing files: {len(missing)}")
+    print(f"{'normal' if a.normal else 'tumour'} samples: patients with features: {len(P)} / {len(wanted)}; missing files: {len(missing)}")
     no_mirna = sorted(wanted - set(P))
     if no_mirna:
         print(f"patients without a usable tumour miRNA file: {len(no_mirna)} (first: {no_mirna[:5]})")
