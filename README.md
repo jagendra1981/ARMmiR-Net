@@ -22,6 +22,8 @@ scripts/
   extract_patch_features.py   # DX slides -> tissue patches -> frozen-encoder features (h5 per patient)
   train.py                    # one CV fold or final model; also unimodal baselines (--modality)
   evaluate.py                 # bootstrap CIs, per-class metrics, calibration, McNemar/DeLong, CV t-test
+  survival_analysis.py        # per-cancer multivariable Cox, BH-FDR, PH check, test-set confirmation, C-index, KM plots
+  enrichment_analysis.py      # 5p vs 3p validated targets (miRTarBase), overlap, hypergeometric gene-set enrichment
 results/splits/               # PROVISIONAL splits of the 9,230 paired patients (before slide QC)
 results/cohort/
   cohort_counts.csv           # per-project counts (paired, tumour/normal miRNA, DX slides, OS/PFI)
@@ -74,6 +76,11 @@ python scripts/train.py ... --final --val-fold 0 --modality histo --out runs/his
 # 4. evaluation
 python scripts/evaluate.py metrics runs/final/predictions_test.csv --calib runs/final/predictions_val.csv --out results/eval/final
 python scripts/evaluate.py compare runs/final/predictions_test.csv runs/histo_only/predictions_test.csv --out results/eval/vs_histo
+# 5. biomarker analyses (discovery on train/val, confirmation on test)
+python scripts/survival_analysis.py --mirna data/mirna_features.npz --normal-mirna data/mirna_normal_features.npz \
+    --splits results/splits/splits.csv --cdr TCGA-CDR-SupplementalTableS1.xlsx --endpoint OS --out results/survival
+python scripts/enrichment_analysis.py --hairpins results/survival/confirmed.csv --gff3 hsa_v21.gff3 \
+    --mirtarbase hsa_MTI.xlsx --gmt hallmark.gmt --out results/enrichment
 ```
 
 Splitting rule: patients are grouped by tissue source site, except classes from fewer than 5 sites or
