@@ -1,0 +1,8 @@
+input patients: 9230
+after excluding ['LAML']: 9230
+classes split per patient (<5 sites or one site >30%): ACC (5 sites, largest 87%), CHOL (9 sites, largest 50%), COAD (24 sites, largest 36%), GBM (8 sites, largest 43%), HNSC (26 sites, largest 30%), KICH (4 sites, largest 36%), LIHC (34 sites, largest 41%), OV (10 sites, largest 47%), READ (13 sites, largest 46%), SARC (34 sites, largest 47%), STAD (22 sites, largest 33%), TGCT (15 sites, largest 54%), UVM (6 sites, largest 41%)
+test patients: 1362 (14.8%)
+tissue source sites: 669 (test 75, train/val 384)
+classes with NO test patients (site grouping can cause this; report them): []
+per-class test share: min 4.7%, median 14.0%, max 26.8%
+fold sizes: 1583, 1568, 1567, 1581, 1569
