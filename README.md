@@ -67,7 +67,9 @@ python scripts/make_splits.py --patients results/cohort/paired_patients.csv --ou
 # 2. features (download files with gdc-client first)
 python scripts/extract_mirna_features.py --sheet mirna_sheet.tsv --data-dir gdc_mirna/ \
     --gff3 hsa_v21.gff3 --patients results/splits/splits.csv --out data/mirna_features.npz
-python scripts/extract_patch_features.py --slides-dir gdc_slides/ --out-dir data/patch_features --encoder uni --macenko
+# slide features: one process per GPU (8 GPUs on a DGX H200); restartable, finished patients are skipped
+for g in 0 1 2 3 4 5 6 7; do CUDA_VISIBLE_DEVICES=$g python scripts/extract_patch_features.py --slides-dir gdc_slides/ \
+    --out-dir data/patch_features --encoder uni --macenko --shard $g --num-shards 8 & done; wait
 # 3. 5-fold CV, then the final model (test set used once)
 for f in 0 1 2 3 4; do python scripts/train.py --splits results/splits/splits.csv --mirna data/mirna_features.npz \
     --patch-dir data/patch_features --survival data/survival.csv --fold $f --out runs/fold$f; done
