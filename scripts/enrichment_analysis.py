@@ -100,8 +100,13 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
-    hp = pd.read_csv(a.hairpins)["mirna"].dropna().unique().tolist() if a.hairpins.endswith(".csv") else \
+    empty = os.path.getsize(a.hairpins) < 2
+    hp = [] if empty else pd.read_csv(a.hairpins)["mirna"].dropna().unique().tolist() if a.hairpins.endswith(".csv") else \
         [x.strip() for x in open(a.hairpins) if x.strip()]
+    if not hp:   # nothing survived the survival analysis: write empty outputs and stop without an error
+        pd.DataFrame(columns=["hairpin", "note"]).assign(note=[]).to_csv(os.path.join(a.out, "arm_targets.csv"), index=False)
+        open(os.path.join(a.out, "NOTE.txt"), "w").write("No confirmed pre-miRNAs in the input; enrichment not run.\n")
+        print("no confirmed pre-miRNAs: enrichment skipped"); return
     arms = arm_names(a.gff3)
     m = a.mirtarbase
     mt = pd.read_excel(m) if m.endswith((".xlsx", ".xls")) else pd.read_csv(m, sep=None, engine="python")

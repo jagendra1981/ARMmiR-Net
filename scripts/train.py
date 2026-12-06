@@ -102,6 +102,27 @@ def run_epoch(model, loader, device, opt=None, sched=None, lam=0.1, cw=None):
     return tot / max(n, 1), rows
 
 
+@torch.no_grad()
+def export_attention(model, loader, device, a, classes):
+    """Test-set attention for the interpretability figure:
+    attention_mirna.csv  (patient, class, one column per pre-miRNA: gated-attention weight of its token)
+    attention_patches.h5 (one dataset per patient: pooled patch-attention weights, same order as the patch file)"""
+    import h5py
+    model.eval()
+    hp = list(np.load(a.mirna, allow_pickle=False)["hairpins"])
+    rows = []
+    with h5py.File(os.path.join(a.out, "attention_patches.h5"), "w") as hf:
+        for b in loader:
+            mir = b["mirna"].to(device); pat = b["patches"].to(device); msk = b["mask"].to(device)
+            out = model(mir, pat, msk, return_attention=True)
+            am = out["mirna_attention"].float().cpu().numpy(); ah = out["patch_attention"].float().cpu().numpy()
+            for i, pid in enumerate(b["pid"]):
+                rows.append([pid, classes[int(b["y"][i])]] + am[i].tolist())
+                hf.create_dataset(pid, data=ah[i][~b["mask"][i].numpy()])
+    pd.DataFrame(rows, columns=["patient", "class"] + hp).to_csv(os.path.join(a.out, "attention_mirna.csv"), index=False)
+    print("wrote attention_mirna.csv and attention_patches.h5")
+
+
 def to_frame(rows, classes):
     df = pd.DataFrame({"patient": [r[0] for r in rows], "y_true": [classes[r[1]] for r in rows]})
     L = np.stack([r[2] for r in rows])
@@ -239,6 +260,7 @@ def main():
                 _, rows = run_epoch(model, dl(ds, False), device, lam=a.lam, cw=cw)
                 to_frame(rows, classes).to_csv(os.path.join(a.out, f"predictions_test_no_{drop}.csv"), index=False)
             print("wrote predictions_test_no_mirna.csv and predictions_test_no_histo.csv")
+            export_attention(model, dl(mk(te, False), False), device, a, classes)
 
 
 if __name__ == "__main__":

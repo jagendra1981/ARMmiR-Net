@@ -164,7 +164,7 @@ def main():
         df.to_csv(os.path.join(a.out, f"survival_{kind}.csv"), index=False)
         print(f"[{kind}] tests: {len(df)}, q<{a.fdr}: {(df.q_bh < a.fdr).sum()}, confirmed on test: {int(df.get('confirmed', pd.Series(dtype=bool)).fillna(False).sum())}")
 
-    conf = pd.DataFrame(confirmed)
+    conf = pd.DataFrame(confirmed, columns=None if confirmed else ["analysis", "cancer", "mirna"])   # header even when empty
     conf.to_csv(os.path.join(a.out, "confirmed.csv"), index=False)
 
     # C-index on test patients: clinical only vs clinical + confirmed continuous miRNAs (fitted on train/val)
@@ -175,14 +175,15 @@ def main():
         js = [store[("continuous", c, m)] for m in conf[(conf.cancer == c) & (conf.analysis == "continuous")].mirna]
         def frame(s):
             pts = [p for p in sp.index[(sp.project == c) & (sp.set == s)] if p in pidx and p in clin.index]
-            d = clin.loc[pts, ["time", "event"] + covars].copy()
+            cv = [x for x in covars if clin.loc[pts, x].notna().mean() > 0.8]   # same rule as fit_cox (e.g. no AJCC stage in LGG)
+            d = clin.loc[pts, ["time", "event"] + cv].copy()
             for k, j in enumerate(js):
                 d[f"m{k}"] = X[[pidx[p] for p in pts], j, 0] * 10.0
             return d.dropna()
         tr, te = frame("trainval"), frame("test")
         out = {"cancer": c, "n_test": len(te), "n_mirna": len(js)}
         for name, cols in [("clinical", covars), ("clinical+mirna", covars + [f"m{k}" for k in range(len(js))])]:
-            cols = [x for x in cols if tr[x].nunique() > 1]
+            cols = [x for x in cols if x in tr and x in te and tr[x].nunique() > 1]
             try:
                 m = CoxPHFitter(penalizer=0.01).fit(tr[["time", "event"] + cols], "time", "event")
                 out[f"cindex_{name}"] = concordance_index(te["time"], -m.predict_partial_hazard(te[cols]), te["event"])
