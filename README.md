@@ -132,3 +132,12 @@ MIT
 2. `bash run_all.sh` (restartable; finished steps are skipped; times go to `logs/timings.tsv`).
 3. Send back `ARMmiR-Net_results.zip` (results/, logs/ and the CSV/JSON files of runs/, no weights).
    Summary tables are in `results/summary/`.
+
+## Test the pipeline before the DGX run (CPU, about 15 minutes)
+
+    bash tests/pipeline_test.sh
+
+Builds small random inputs (patient IDs `TEST-...`, 4 classes) in `pipeline_test/`, runs `run_all.sh` on them end to end
+(every method, fold, ablation, evaluation, survival, enrichment, summary tables, figures, results zip) and checks the outputs.
+The numbers it produces mean nothing; it only proves that every step works. Delete `pipeline_test/` afterwards.
+`scripts/make_figures.py` draws all results figures from the outputs (also run automatically at the end of `run_all.sh`).
