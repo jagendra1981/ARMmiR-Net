@@ -12,6 +12,14 @@ normalisation (torchstain) -> resize to 224 -> encoder -> <out-dir>/<patient>.h5
   features (n_p, f) float16, coords (n_p, 2) level-0 pixel coordinates, attrs: slide, mpp, encoder.
 If a patient has several DX slides, their patches are concatenated into one bag.
 
+Parallel extraction on a multi-GPU node (e.g. the 8 GPUs of a DGX H200): start one process per GPU, each
+with its own shard; patients are assigned to shards deterministically, and finished patients are skipped,
+so an interrupted run can simply be restarted.
+  for g in 0 1 2 3 4 5 6 7; do
+    CUDA_VISIBLE_DEVICES=$g python scripts/extract_patch_features.py --slides-dir gdc_slides \
+        --out-dir data/patch_features --encoder uni --macenko --shard $g --num-shards 8 &
+  done; wait
+
 Requires: openslide-python, h5py, torch, timm, Pillow, scikit-image; optional torchstain.
 """
 import argparse
@@ -85,6 +93,8 @@ def main():
     ap.add_argument("--macenko", action="store_true")
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--patients", help="optional CSV with a patient/patient_barcode column to restrict slides")
+    ap.add_argument("--shard", type=int, default=0, help="index of this process (0 .. num-shards-1)")
+    ap.add_argument("--num-shards", type=int, default=1, help="number of parallel processes, e.g. one per GPU")
     a = ap.parse_args()
 
     import h5py
@@ -110,7 +120,10 @@ def main():
         col = "patient" if "patient" in df.columns else "patient_barcode"
         keep = set(df[col])
         by_patient = {k: v for k, v in by_patient.items() if k in keep}
-    print(f"patients with DX slides: {len(by_patient)} on {device}")
+    if a.num_shards > 1:
+        keys = sorted(by_patient)
+        by_patient = {k: by_patient[k] for k in keys[a.shard::a.num_shards]}
+    print(f"shard {a.shard}/{a.num_shards}: patients with DX slides: {len(by_patient)} on {device}")
 
     for pid, paths in by_patient.items():
         out = os.path.join(a.out_dir, f"{pid}.h5")
