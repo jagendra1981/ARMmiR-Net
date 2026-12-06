@@ -125,3 +125,10 @@ beyond public TCGA barcodes.
 ## License
 
 MIT
+
+## One-command run (DGX, 8 GPUs)
+
+1. Edit the paths at the top of `run_all.sh`.
+2. `bash run_all.sh` (restartable; finished steps are skipped; times go to `logs/timings.tsv`).
+3. Send back `ARMmiR-Net_results.zip` (results/, logs/ and the CSV/JSON files of runs/, no weights).
+   Summary tables are in `results/summary/`.
