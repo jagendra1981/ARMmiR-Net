@@ -1,0 +1,53 @@
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{threeparttable}
+\caption{TCGA cohort with paired miRNA-Seq and diagnostic H\&E slides (GDC Data Release 46.0)}
+\label{tab:datasets}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Project & Cancer type & Paired & Tumour miRNA & Normal miRNA & Matched normal & DX slides & OS (events) & PFI (events) \\
+\midrule
+ACC & Adrenocortical Carcinoma & 55 & 80 & 0 & 0 & 56 & 55 (19) & 55 (27) \\
+BLCA & Bladder Urothelial Carcinoma & 383 & 409 & 19 & 19 & 386 & 381 (171) & 382 (163) \\
+BRCA & Breast Invasive Carcinoma & 1,043 & 1,078 & 104 & 102 & 1,062 & 1,029 (143) & 1,029 (135) \\
+CESC & Cervical Squamous Cell Carcinoma and Endocervical Adenocarcinoma & 269 & 307 & 3 & 3 & 269 & 257 (65) & 257 (63) \\
+CHOL & Cholangiocarcinoma & 36 & 36 & 9 & 9 & 39 & 36 (18) & 36 (20) \\
+COAD & Colon Adenocarcinoma & 435 & 444 & 8 & 8 & 451 & 417 (95) & 416 (113) \\
+DLBC & Lymphoid Neoplasm Diffuse Large B-cell Lymphoma & 43 & 47 & 0 & 0 & 44 & 42 (8) & 42 (10) \\
+ESCA & Esophageal Carcinoma & 155 & 184 & 13 & 10 & 156 & 155 (67) & 155 (76) \\
+GBM & Glioblastoma Multiforme & 196 & 268 & 5 & 0 & 389 & 196 (169) & 196 (160) \\
+HNSC & Head and Neck Squamous Cell Carcinoma & 445 & 523 & 44 & 43 & 450 & 444 (206) & 444 (180) \\
+KICH & Kidney Chromophobe & 66 & 66 & 25 & 25 & 109 & 65 (9) & 65 (11) \\
+KIRC & Kidney Renal Clear Cell Carcinoma & 493 & 516 & 71 & 60 & 513 & 491 (166) & 489 (150) \\
+KIRP & Kidney Renal Papillary Cell Carcinoma & 275 & 291 & 34 & 29 & 275 & 272 (42) & 270 (55) \\
+LAML & Acute Myeloid Leukemia & 0 & 188 & 0 & 0 & 0 & 0 (0) & 0 (0) \\
+LGG & Brain Lower Grade Glioma & 487 & 512 & 0 & 0 & 491 & 484 (113) & 484 (180) \\
+LIHC & Liver Hepatocellular Carcinoma & 360 & 372 & 50 & 46 & 365 & 354 (124) & 355 (177) \\
+LUAD & Lung Adenocarcinoma & 470 & 513 & 46 & 41 & 478 & 457 (161) & 457 (188) \\
+LUSC & Lung Squamous Cell Carcinoma & 462 & 488 & 45 & 38 & 478 & 455 (193) & 456 (133) \\
+MESO & Mesothelioma & 75 & 87 & 0 & 0 & 75 & 73 (63) & 72 (50) \\
+OV & Ovarian Serous Cystadenocarcinoma & 96 & 522 & 0 & 0 & 106 & 96 (68) & 96 (65) \\
+PAAD & Pancreatic Adenocarcinoma & 176 & 178 & 4 & 3 & 183 & 175 (93) & 175 (103) \\
+PCPG & Pheochromocytoma and Paraganglioma & 176 & 179 & 3 & 3 & 176 & 176 (6) & 175 (19) \\
+PRAD & Prostate Adenocarcinoma & 397 & 494 & 52 & 49 & 403 & 397 (10) & 397 (73) \\
+READ & Rectum Adenocarcinoma & 155 & 161 & 3 & 3 & 165 & 148 (24) & 147 (32) \\
+SARC & Sarcoma & 252 & 259 & 0 & 0 & 254 & 252 (95) & 252 (133) \\
+SKCM & Skin Cutaneous Melanoma & 414 & 448 & 2 & 2 & 433 & 398 (180) & 395 (263) \\
+STAD & Stomach Adenocarcinoma & 409 & 436 & 41 & 38 & 416 & 385 (160) & 386 (133) \\
+TGCT & Testicular Germ Cell Tumors & 149 & 150 & 0 & 0 & 261 & 133 (4) & 133 (34) \\
+THCA & Thyroid Carcinoma & 505 & 506 & 59 & 59 & 506 & 504 (16) & 504 (52) \\
+THYM & Thymoma & 121 & 124 & 2 & 2 & 121 & 120 (8) & 120 (22) \\
+UCEC & Uterine Corpus Endometrial Carcinoma & 495 & 538 & 33 & 16 & 505 & 494 (78) & 494 (114) \\
+UCS & Uterine Carcinosarcoma & 57 & 57 & 0 & 0 & 57 & 56 (35) & 56 (37) \\
+UVM & Uveal Melanoma & 80 & 80 & 0 & 0 & 80 & 80 (23) & 79 (29) \\
+\midrule
+Total & 32 projects with paired data & 9,230 & 10,541 & 675 & 608 & 9,752 & 9,077 (2,632) & 9,069 (3,000) \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\scriptsize
+\item \textit{Note:} Counts are patients. Paired = patients with a tumour miRNA-Seq isoform expression quantification file and a diagnostic (DX) H\&E slide in GDC Data Release 46.0 (10 August 2026). Matched normal = paired patients who also have a Solid Tissue Normal miRNA-Seq sample. OS and PFI = paired patients with non-missing status and time $>0$ in the TCGA Pan-Cancer Clinical Data Resource (Liu et al., 2018); events in brackets. LAML has no diagnostic slides and is excluded from paired analyses.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

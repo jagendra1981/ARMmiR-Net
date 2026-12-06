@@ -1,0 +1,20 @@
+ACC: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+CESC: 3 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+CHOL: 9 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+COAD: 8 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+DLBC: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+GBM: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+LAML: no diagnostic slides in GDC -> cannot be part of a paired miRNA + H&E cohort
+LAML: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+LGG: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+MESO: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+OV: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+PAAD: 3 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+PCPG: 3 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+READ: 3 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+SARC: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+SKCM: 2 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+TGCT: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+THYM: 2 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+UCS: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
+UVM: 0 paired patients with matched normal miRNA (<10) -> Delta Ratio_5p cannot be estimated reliably
