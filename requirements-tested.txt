@@ -1,0 +1,16 @@
+# Exact versions the released code was tested with (Python 3.13.18, CUDA 13.2)
+numpy==2.5.3
+pandas==2.3.3
+openpyxl==3.1.5
+requests==2.34.2
+scipy==1.18.1
+scikit-learn==1.9.1
+h5py==3.16.0
+torch==2.15.0
+lifelines==0.30.3
+matplotlib==3.11.2
+timm==1.0.31
+openslide-python==1.4.7
+openslide-bin==4.0.1
+scikit-image==0.26.0
+torchstain==1.4.1

@@ -59,6 +59,11 @@ PYTHONPATH=. python tests/test_model.py
 PYTHONPATH=. python tests/test_features.py
 ```
 
+## Tested environment
+
+Python 3.13.18 with the exact package versions in `requirements-tested.txt`
+(`pip install -r requirements-tested.txt`); `requirements.txt` lists minimum versions.
+
 ## Running the experiments (in order)
 
 ```bash
