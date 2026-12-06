@@ -13,6 +13,8 @@ armmirnet/
   features.py                 # tumour-only miRNA arm features from GDC isoform files (miRBase v21)
   model.py                    # MASM tokens + MIL patch tokens + bidirectional cross-attention + heads
   losses.py                   # class-weighted cross-entropy + Cox partial likelihood with censoring
+  baselines.py                # re-implemented published approaches: ABMIL, TransMIL-style, late fusion
+                              # (PORPOISE-style), Kronecker (Pathomic Fusion), guided co-attention (MCAT-style)
 tests/
   test_model.py, test_features.py
 scripts/
@@ -22,6 +24,7 @@ scripts/
   extract_patch_features.py   # DX slides -> tissue patches -> frozen-encoder features (h5 per patient)
   train.py                    # one CV fold or final model; also unimodal baselines (--modality)
   evaluate.py                 # bootstrap CIs, per-class metrics, calibration, McNemar/DeLong, CV t-test
+  baseline_svm.py             # SVM on arm ratios (Chen et al. 2018) on the same splits
   survival_analysis.py        # per-cancer multivariable Cox, BH-FDR, PH check, test-set confirmation, C-index, KM plots
   enrichment_analysis.py      # 5p vs 3p validated targets (miRTarBase), overlap, hypergeometric gene-set enrichment
 results/splits/               # PROVISIONAL splits of the 9,230 paired patients (before slide QC)
@@ -79,7 +82,19 @@ for g in 0 1 2 3 4 5 6 7; do CUDA_VISIBLE_DEVICES=$g python scripts/extract_patc
 for f in 0 1 2 3 4; do python scripts/train.py --splits results/splits/splits.csv --mirna data/mirna_features.npz \
     --patch-dir data/patch_features --survival data/survival.csv --fold $f --out runs/fold$f; done
 python scripts/train.py ... --final --val-fold 0 --out runs/final
-python scripts/train.py ... --final --val-fold 0 --modality histo --out runs/histo_only   # baselines / ablations
+python scripts/train.py ... --final --val-fold 0 --modality histo --out runs/histo_only
+python scripts/train.py ... --final --val-fold 0 --modality mirna --out runs/mirna_only
+# published approaches on identical data (main comparison table of the paper)
+for m in abmil transmil late_fusion kronecker guided_coattn; do
+  python scripts/train.py ... --final --val-fold 0 --model $m --out runs/$m; done
+python scripts/baseline_svm.py --splits results/splits/splits.csv --mirna data/mirna_features.npz --final --out runs/svm_chen2018
+# ablations (ablation table): one change at a time
+python scripts/train.py ... --final --mirna-feats no_ratio --out runs/abl_no_ratio
+python scripts/train.py ... --final --mirna-feats ratio_only --out runs/abl_ratio_only
+python scripts/train.py ... --final --layers 1 --out runs/abl_L1
+python scripts/train.py ... --final --lam 0 --out runs/abl_no_survival
+python scripts/train.py ... --final --modality-dropout 0 --out runs/abl_no_moddrop
+# the final ARMmiR-Net run also writes predictions_test_no_mirna.csv / _no_histo.csv (robustness table)
 # 4. evaluation
 python scripts/evaluate.py metrics runs/final/predictions_test.csv --calib runs/final/predictions_val.csv --out results/eval/final
 python scripts/evaluate.py compare runs/final/predictions_test.csv runs/histo_only/predictions_test.csv --out results/eval/vs_histo
