@@ -9,6 +9,9 @@ Train ARMmiR-Net on one CV fold (validation = that fold) or as the final model (
   python scripts/train.py ... --final --val-fold 0 --out runs/final
   # unimodal baselines / ablations with the same code and splits
   python scripts/train.py ... --modality mirna     (or histo)
+  # published approaches on the same splits and features (see armmirnet/baselines.py)
+  python scripts/train.py ... --final --val-fold 0 --model kronecker --out runs/pathomic_fusion
+  (--model: armmirnet | mirna_mlp | abmil | transmil | late_fusion | kronecker | guided_coattn)
 
 survival.csv: patient,time,event (e.g. OS.time, OS from TCGA-CDR). Patients without survival get CE loss only.
 Writes: best.pt, history.csv, predictions_<split>.csv (patient, y_true, y_pred, logit_<class>..., risk), config.json
@@ -28,6 +31,7 @@ from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from armmirnet.losses import total_loss  # noqa: E402
+from armmirnet.baselines import KINDS, NEEDS, Baseline  # noqa: E402
 from armmirnet.model import ARMmiRNet, count_parameters  # noqa: E402
 
 
@@ -115,6 +119,10 @@ def main():
     ap.add_argument("--patch-dir", help="folder of <patient>.h5 from extract_patch_features.py")
     ap.add_argument("--survival", help="CSV patient,time,event")
     ap.add_argument("--modality", default="both", choices=["both", "mirna", "histo"])
+    ap.add_argument("--model", default="armmirnet", choices=("armmirnet",) + KINDS)
+    ap.add_argument("--mirna-feats", default="all", choices=["all", "no_ratio", "ratio_only"],
+                    help="ablation: no_ratio removes Ratio_5p (abundance + flag only); ratio_only keeps only Ratio_5p")
+    ap.add_argument("--modality-dropout", type=float, default=0.15)
     ap.add_argument("--fold", type=int, default=0)
     ap.add_argument("--final", action="store_true")
     ap.add_argument("--val-fold", type=int, default=0)
@@ -139,6 +147,8 @@ def main():
 
     sp = pd.read_csv(a.splits)
     use_m, use_h = a.modality in ("both", "mirna"), a.modality in ("both", "histo")
+    if a.model != "armmirnet":
+        use_m, use_h = NEEDS[a.model]
     mir = None
     if use_m:
         z = np.load(a.mirna, allow_pickle=False)
@@ -157,6 +167,9 @@ def main():
     if mir is not None:   # standardise log-abundance with TRAINING statistics only
         L = np.stack([mir[p][:, 1] for p in tr.patient]); mu, sd = L.mean(0), L.std(0) + 1e-6
         mir = {p: np.concatenate([x[:, :1], ((x[:, 1] - mu) / sd)[:, None], x[:, 2:]], 1).astype(np.float32) for p, x in mir.items()}
+        if a.mirna_feats != "all":   # feature ablation: zero the removed columns (same input size)
+            keep = np.array([0.0, 1.0, 1.0] if a.mirna_feats == "no_ratio" else [1.0, 0.0, 0.0], dtype=np.float32)
+            mir = {p: x * keep for p, x in mir.items()}
     surv = {}
     if a.survival:
         s = pd.read_csv(a.survival).dropna(subset=["time", "event"])
@@ -174,8 +187,12 @@ def main():
         import h5py
         with h5py.File(os.path.join(a.patch_dir, f"{tr.patient.iloc[0]}.h5"), "r") as h:
             f = h["features"].shape[1]
-    model = ARMmiRNet(n_mirna=n_m, patch_dim=f, n_classes=len(classes), d=a.d, heads=a.heads, layers=a.layers,
-                      modality_dropout=0.15 if a.modality == "both" else 0.0).to(device)
+    if a.model == "armmirnet":
+        model = ARMmiRNet(n_mirna=n_m, patch_dim=f, n_classes=len(classes), d=a.d, heads=a.heads, layers=a.layers,
+                          modality_dropout=a.modality_dropout if a.modality == "both" else 0.0).to(device)
+    else:
+        model = Baseline(a.model, n_mirna=n_m, patch_dim=f, n_classes=len(classes), d=a.d, heads=a.heads,
+                         layers=a.layers).to(device)
     freq = tr.project.value_counts().reindex(classes).values.astype(float)
     cw = torch.tensor(freq.sum() / (len(classes) * freq), dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.999))
@@ -212,6 +229,16 @@ def main():
         _, rows = run_epoch(model, dl(mk(te, False), False), device, lam=a.lam, cw=cw)
         to_frame(rows, classes).to_csv(os.path.join(a.out, "predictions_test.csv"), index=False)
         print("wrote predictions_test.csv")
+        if a.model == "armmirnet" and use_m and use_h:   # robustness: same model, one modality removed at test time
+            for drop in ("mirna", "histo"):
+                ds = mk(te, False)
+                if drop == "mirna":
+                    ds.mirna = None
+                else:
+                    ds.patch_dir = None
+                _, rows = run_epoch(model, dl(ds, False), device, lam=a.lam, cw=cw)
+                to_frame(rows, classes).to_csv(os.path.join(a.out, f"predictions_test_no_{drop}.csv"), index=False)
+            print("wrote predictions_test_no_mirna.csv and predictions_test_no_histo.csv")
 
 
 if __name__ == "__main__":
