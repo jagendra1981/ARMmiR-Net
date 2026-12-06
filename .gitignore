@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+data/raw/
+*.svs
+*.tif
+*.h5
+checkpoints/
+.DS_Store
