@@ -31,7 +31,21 @@ def test_crossattention_not_degenerate():
     w = out["cross_attention"][0][0]           # (1, n_m, n_p)
     assert w.shape[-1] == 64 and w.max() < 1.0
 
+def test_baselines():
+    from armmirnet.baselines import KINDS, NEEDS, Baseline
+    B, n_p = 3, 40
+    mir, pat = torch.rand(B, 932, 3), torch.randn(B, n_p, 1024)
+    mask = torch.zeros(B, n_p, dtype=torch.bool); mask[0, 30:] = True
+    y = torch.tensor([0, 1, 2]); t = torch.tensor([10., 20., 30.]); e = torch.tensor([1, 1, 0])
+    for k in KINDS:
+        um, uh = NEEDS[k]
+        m = Baseline(k, n_classes=32)
+        out = m(mir if um else None, pat if uh else None, mask if uh else None)
+        assert out["logits"].shape == (B, 32) and out["risk"].shape == (B,), k
+        total_loss(out, y, t, e).backward()
+
 if __name__ == "__main__":
+    test_baselines()
     test_forward_backward(); test_cox_censoring(); test_crossattention_not_degenerate()
     m = ARMmiRNet()
     parts = {n: count_parameters(getattr(m, n)) for n in ["mirna_tok", "patch_proj", "blocks", "pool_m", "pool_h", "classifier", "risk"]}
