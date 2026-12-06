@@ -17,6 +17,12 @@ tests/
   test_model.py, test_features.py
 scripts/
   p1_rebuild_tcga_cohort.py   # rebuilds the paired miRNA-Seq + H&E cohort from GDC metadata
+  make_splits.py              # patient-level, site-grouped, class-stratified test set + 5 CV folds
+  extract_mirna_features.py   # GDC isoform files -> tumour-only arm features (npz)
+  extract_patch_features.py   # DX slides -> tissue patches -> frozen-encoder features (h5 per patient)
+  train.py                    # one CV fold or final model; also unimodal baselines (--modality)
+  evaluate.py                 # bootstrap CIs, per-class metrics, calibration, McNemar/DeLong, CV t-test
+results/splits/               # PROVISIONAL splits of the 9,230 paired patients (before slide QC)
 results/cohort/
   cohort_counts.csv           # per-project counts (paired, tumour/normal miRNA, DX slides, OS/PFI)
   cohort_table.tex            # LaTeX table for the manuscript
@@ -50,6 +56,28 @@ Run the tests:
 PYTHONPATH=. python tests/test_model.py
 PYTHONPATH=. python tests/test_features.py
 ```
+
+## Running the experiments (in order)
+
+```bash
+# 1. cohort and splits (re-run make_splits.py with --qc-pass after slide QC)
+python scripts/make_splits.py --patients results/cohort/paired_patients.csv --out results/splits
+# 2. features (download files with gdc-client first)
+python scripts/extract_mirna_features.py --sheet mirna_sheet.tsv --data-dir gdc_mirna/ \
+    --gff3 hsa_v21.gff3 --patients results/splits/splits.csv --out data/mirna_features.npz
+python scripts/extract_patch_features.py --slides-dir gdc_slides/ --out-dir data/patch_features --encoder uni --macenko
+# 3. 5-fold CV, then the final model (test set used once)
+for f in 0 1 2 3 4; do python scripts/train.py --splits results/splits/splits.csv --mirna data/mirna_features.npz \
+    --patch-dir data/patch_features --survival data/survival.csv --fold $f --out runs/fold$f; done
+python scripts/train.py ... --final --val-fold 0 --out runs/final
+python scripts/train.py ... --final --val-fold 0 --modality histo --out runs/histo_only   # baselines / ablations
+# 4. evaluation
+python scripts/evaluate.py metrics runs/final/predictions_test.csv --calib runs/final/predictions_val.csv --out results/eval/final
+python scripts/evaluate.py compare runs/final/predictions_test.csv runs/histo_only/predictions_test.csv --out results/eval/vs_histo
+```
+
+Splitting rule: patients are grouped by tissue source site, except classes from fewer than 5 sites or
+where one site holds more than 30% of patients; those are split per patient (listed in `split_report.txt`).
 
 ## Reproduce
 
